@@ -1,0 +1,54 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: az-instant-pay-sandbox
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/instantpay}
+    username: ${DB_USER:instantpay}
+    password: ${DB_PASSWORD:instantpay}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+sandbox:
+  zone: Asia/Baku
+  # API clients. Every request to /api/v1/** sends one of these keys in the X-Api-Key header.
+  clients:
+    - id: demo
+      api-key: ${SANDBOX_API_KEY:demo-key}
+  limits:
+    # Per payment, from the AÖS regulation (Əlavə 4, section 2): 40 000 AZN.
+    max-payment: 40000.00
+    request-ttl: 5m
+  # Four settlement sessions on working days, Baku time (AÖS regulation, Əlavə 4).
+  settlement:
+    enabled: true
+    crons:
+      - "0 30 9 * * MON-FRI"
+      - "0 0 13 * * MON-FRI"
+      - "0 0 15 * * MON-FRI"
+      - "0 20 16 * * MON-FRI"
+  webhooks:
+    max-attempts: 5
+    timeout: 3s
+  # "Magic" amounts to test failures on purpose (like test card numbers).
+  scenarios:
+    - amount: 13.13
+      outcome: REJECT
+      reason: BANK_UNAVAILABLE
+    - amount: 7.77
+      outcome: DELAY
+      delay: 3s

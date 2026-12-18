@@ -1,0 +1,31 @@
+# Maven
+target/
+dependency-reduced-pom.xml
+pom.xml.versionsBackup
+release.properties
+
+# Java
+*.class
+hs_err_pid*.log
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Eclipse
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local secrets
+.env

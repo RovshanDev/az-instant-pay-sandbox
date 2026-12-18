@@ -1,0 +1,16 @@
+# Local database for the sandbox: docker compose up -d
+# Port 5433, so it can run next to az-merchant-pay's database on 5432.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: instantpay
+      POSTGRES_USER: instantpay
+      POSTGRES_PASSWORD: instantpay
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
