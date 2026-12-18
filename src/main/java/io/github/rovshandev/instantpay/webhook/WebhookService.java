@@ -4,9 +4,6 @@ import io.github.rovshandev.instantpay.account.Account;
 import io.github.rovshandev.instantpay.account.AccountRepository;
 import io.github.rovshandev.instantpay.common.SandboxProperties;
 import io.github.rovshandev.instantpay.payment.Payment;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,8 +26,6 @@ import java.util.UUID;
  */
 @Service
 public class WebhookService {
-
-    private static final Logger log = LoggerFactory.getLogger(WebhookService.class);
 
     private final WebhookDeliveryRepository deliveries;
     private final AccountRepository accounts;
@@ -69,15 +64,6 @@ public class WebhookService {
                 payment.getReference(), creditor.getIban(), payment.getDebtorBank(), payment.getCompletedAt());
         deliveries.save(new WebhookDelivery(webhookId, payment.getId(), creditor.getId(), creditor.getNotifyUrl(), event,
                 json.writeValueAsString(body), clock.instant()));
-    }
-
-    @Scheduled(fixedDelayString = "${sandbox.webhooks.poll-interval:1s}")
-    public void scheduledDelivery() {
-        try {
-            deliverDue();
-        } catch (RuntimeException e) {
-            log.warn("Webhook delivery round failed", e);
-        }
     }
 
     /** Sends every webhook that is due. Returns how many were sent successfully. */
