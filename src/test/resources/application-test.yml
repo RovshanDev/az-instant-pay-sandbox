@@ -1,0 +1,5 @@
+sandbox:
+  settlement:
+    enabled: false
+  webhooks:
+    poll-interval: 1h
