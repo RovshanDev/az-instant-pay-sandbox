@@ -1,20 +1,68 @@
+# Pull request -> tests -> squash merge into main.
+# To stop the automatic merge: open the PR as a draft, or give it the label "hold".
 name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, unlabeled]
 
 permissions:
   contents: read
 
+concurrency:
+  # A new push to the same PR makes the old run useless. Runs on main are never cancelled.
+  group: ci-${{ github.head_ref || github.sha }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.tested.outputs.base }}
     steps:
+      # For a PR this is main with the PR already merged into it, so exactly the future main is tested.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: tested
+        if: github.event_name == 'pull_request'
+        run: echo "base=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
       - run: ./mvnw -B verify
+
+  merge:
+    needs: test
+    # Only the owner's own branches: a pull request from a fork is tested, but a person decides about it.
+    # The write permission exists only here, where no code of the PR runs.
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login == github.repository_owner
+      && !github.event.pull_request.draft
+      && !contains(github.event.pull_request.labels.*.name, 'hold')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+      TESTED_BASE: ${{ needs.test.outputs.base }}
+    steps:
+      - name: Main must still be the one that was tested
+        run: |
+          now=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$now" != "$TESTED_BASE" ]; then
+            echo "::error::main changed during the tests. Press 'Re-run all jobs' to test again with the new main."
+            exit 1
+          fi
+      - name: Merge
+        run: gh pr merge "$PR" --squash --delete-branch --match-head-commit "$HEAD"
