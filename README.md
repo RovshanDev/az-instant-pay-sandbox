@@ -48,8 +48,12 @@ sequenceDiagram
 ```bash
 docker compose up -d          # PostgreSQL, port 5433
 ./mvnw spring-boot:run        # http://localhost:8081
-./mvnw verify                 # 26 test (Testcontainers)
+./mvnw verify                 # 27 test (Testcontainers)
 ```
+
+**Bank tətbiqi səhifəsi:** http://localhost:8081/bank.html ödəyicinin telefonunu əvəz edir: gələn sorğunu təsdiqləyin və ya QR kodun mətnini ödəyin. API açarını istəyir.
+
+Docker: `./mvnw package && docker build -t az-instant-pay-sandbox:local .` Sağlamlıq və metrikalar ayrı portdadır (8091): `/actuator/health/readiness`, `/actuator/prometheus`.
 
 Hər sorğuda `X-Api-Key: demo-key` olmalıdır (`SANDBOX_API_KEY` ilə dəyişmək olar).
 
@@ -72,6 +76,7 @@ Demo məlumatlar (`V2__demo_data.sql`):
 | GET | `/api/v1/payments/{id}`, `/api/v1/payments/{id}/webhooks` | Status, webhook tarixçəsi |
 | GET | `/api/v1/accounts/{iban}`, `/api/v1/accounts/{iban}/transactions?from&to` | Hesab, çıxarış (üzləşdirmə üçün) |
 | GET | `/api/v1/settlement-sessions?date`, `/api/v1/settlement-sessions/{id}` | Sessiyalar və bankların mövqeləri |
+| GET | `/api/v1/sandbox/payers/{type}/{value}` | Ödəyicinin ekranı: balans və gözləyən sorğular |
 | POST | `/api/v1/sandbox/payment-requests/{id}/approve` \| `/decline` | Ödəyicinin bank tətbiqindəki düymə |
 | POST | `/api/v1/sandbox/qr-payments` | Ödəyici AZQR kodunu oxudub ödəyir (Idempotency-Key) |
 | POST | `/api/v1/sandbox/accounts` | Test hesabı yarat |
@@ -108,6 +113,7 @@ boolean ok = MessageDigest.isEqual(expected.getBytes(UTF_8), header.getBytes(UTF
 - Bayram günləri nəzərə alınmır: sessiyalar bazar ertəsi–cümə hər gün işləyir.
 - Settlement yalnız hesablanır: Mərkəzi Bankdakı müxbir hesablar modelləşdirilməyib, bankların debit limiti sabitdir.
 - Geri qaytarma (return) və sorğu üzrə qismən ödəniş yoxdur.
+- Webhook URL-i yoxlanmır, sandbox istənilən ünvana sorğu göndərə bilər: açarı ictimai etməyin.
 - Bütün test hesablarına bir API açarı ilə müraciət etmək olar: bu, sandbox üçündür, real sistem üçün yox.
 
 ## Lisenziya

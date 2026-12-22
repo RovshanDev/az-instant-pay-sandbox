@@ -1,0 +1,30 @@
+# A new tag (v0.1.0) publishes the image ghcr.io/rovshandev/az-instant-pay-sandbox.
+name: Image
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/rovshandev/az-instant-pay-sandbox
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: ./mvnw -B verify
+      - run: docker build -t "$IMAGE:$GITHUB_REF_NAME" -t "$IMAGE:latest" .
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: docker push --all-tags "$IMAGE"

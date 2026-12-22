@@ -133,6 +133,24 @@ public class PaymentService {
         return payment;
     }
 
+    /** One request as the payer sees it in the bank app. */
+    public record Waiting(UUID id, String payee, BigDecimal amount, String reference, Instant expiresAt) {
+    }
+
+    public record PayerView(String iban, String holderName, String bankCode, BigDecimal balance, List<Waiting> requests) {
+    }
+
+    /** The payer's "home screen": balance and the requests waiting for an answer. */
+    @Transactional(readOnly = true)
+    public PayerView payer(AliasType type, String value) {
+        Account account = resolve(new Party(type, value, null));
+        List<Waiting> waiting = payments.waitingFor(account.getId(), clock.instant()).stream()
+                .map(p -> new Waiting(p.getId(), accounts.findById(p.getCreditorAccountId()).orElseThrow().getHolderName(),
+                        p.getAmount(), p.getReference(), p.getExpiresAt()))
+                .toList();
+        return new PayerView(account.getIban(), account.getHolderName(), account.getBankCode(), account.getBalance(), waiting);
+    }
+
     @Transactional(readOnly = true)
     public Payment get(UUID id) {
         return payments.findById(id).orElseThrow(() -> ApiException.notFound("Payment " + id));

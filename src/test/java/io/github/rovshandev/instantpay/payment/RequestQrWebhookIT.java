@@ -86,6 +86,30 @@ class RequestQrWebhookIT extends IntegrationTest {
     }
 
     @Test
+    void thePayerSeesOnlyOwnWaitingRequests() throws Exception {
+        String phone = randomPhone();
+        String otherPhone = randomPhone();
+        newAccount("ALFA", "40.00", Map.of("PHONE", phone));
+        newAccount("BETA", "40.00", Map.of("PHONE", otherPhone));
+        String shop = newAccount("GAMA", "0.00", Map.of());
+        String answered = read(requestToPay(shop, phone, "1.00", "ORD-A"), "$.id");
+        String waiting = read(requestToPay(shop, phone, "2.00", "ORD-B"), "$.id");
+        String late = read(requestToPay(shop, phone, "3.00", "ORD-C"), "$.id");
+        mvc.perform(post("/api/v1/sandbox/payment-requests/" + answered + "/approve").header("X-Api-Key", API_KEY));
+        jdbc.update("update payments set expires_at = now() - interval '1 minute' where id = ?::uuid", late);
+
+        mvc.perform(get("/api/v1/sandbox/payers/PHONE/" + phone).header("X-Api-Key", API_KEY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(39.00))
+                .andExpect(jsonPath("$.requests.length()").value(1))
+                .andExpect(jsonPath("$.requests[0].id").value(waiting));
+        mvc.perform(get("/api/v1/sandbox/payers/PHONE/" + otherPhone).header("X-Api-Key", API_KEY))
+                .andExpect(jsonPath("$.requests.length()").value(0));
+        mvc.perform(get("/api/v1/sandbox/payers/PHONE/" + phone)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/bank.html")).andExpect(status().isOk());
+    }
+
+    @Test
     void failedWebhooksAreRetriedWithBackoff() throws Exception {
         try (WebhookReceiver receiver = new WebhookReceiver()) {
             String payer = newAccount("ALFA", "100.00", Map.of());

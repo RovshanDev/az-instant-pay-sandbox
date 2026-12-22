@@ -1,5 +1,6 @@
 package io.github.rovshandev.instantpay.payment;
 
+import io.github.rovshandev.instantpay.account.AliasType;
 import io.github.rovshandev.instantpay.common.ApiKeyFilter;
 import io.github.rovshandev.instantpay.idempotency.IdempotencyService;
 import jakarta.validation.Valid;
@@ -7,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
@@ -35,6 +37,12 @@ public class SandboxController {
     }
 
     public record QrPaymentRequest(@NotBlank String debtorIban, @NotBlank String qrPayload, @Positive BigDecimal amount) {
+    }
+
+    /** What the payer sees after opening the bank app. Used by the page /bank.html. */
+    @GetMapping("/payers/{type}/{value}")
+    PaymentService.PayerView payer(@PathVariable AliasType type, @PathVariable String value) {
+        return payments.payer(type, value);
     }
 
     @PostMapping("/payment-requests/{id}/approve")

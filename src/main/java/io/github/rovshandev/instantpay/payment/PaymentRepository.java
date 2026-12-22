@@ -35,6 +35,16 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
             """)
     BigDecimal unsettledReceived(@Param("bank") String bank);
 
+    /** Requests waiting for this payer's answer, newest first. */
+    @Query("""
+            select p from Payment p
+            where p.kind = io.github.rovshandev.instantpay.payment.Payment.Kind.REQUEST
+              and p.status = io.github.rovshandev.instantpay.payment.Payment.Status.PENDING
+              and p.debtorAccountId = :accountId and p.expiresAt > :now
+            order by p.createdAt desc
+            """)
+    List<Payment> waitingFor(@Param("accountId") Long accountId, @Param("now") Instant now);
+
     /** Completed payments into or out of one account, for its statement. */
     @Query("""
             select p from Payment p

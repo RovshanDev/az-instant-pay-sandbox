@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Sandbox bank tətbiqi</title>
+    <link rel="stylesheet" href="/bank.css">
+</head>
+<body>
+<p class="demo">Sandbox: uydurma bank, uydurma pul</p>
+<main>
+    <h1>Bank tətbiqi</h1>
+    <p class="muted">Ödəyicinin telefonunu əvəz edir: gələn sorğunu təsdiqləyin və ya QR kodun mətnini ödəyin.</p>
+    <form id="login">
+        <label>Telefon <input id="phone" type="tel" value="+994551112233" required></label>
+        <label>API açarı <input id="key" type="password" required autocomplete="off"></label>
+        <button class="primary">Aç</button>
+    </form>
+    <p id="message" role="status"></p>
+    <section id="home" hidden>
+        <p class="muted" id="holder"></p>
+        <p id="balance"></p>
+        <h2>Gözləyən sorğular</h2>
+        <ul id="requests"></ul>
+        <h2>QR ödəniş</h2>
+        <form id="qr">
+            <label>QR kodun mətni <textarea id="payload" rows="3" required placeholder="000201010212…"></textarea></label>
+            <label>Məbləğ (yalnız QR-da məbləğ yoxdursa) <input id="amount" type="number" step="0.01" min="0.01"></label>
+            <button class="primary">Ödə</button>
+        </form>
+    </section>
+</main>
+<script src="/bank.js"></script>
+</body>
+</html>
